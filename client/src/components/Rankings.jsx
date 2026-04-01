@@ -1,130 +1,188 @@
-export default function Rankings({ leaders }) {
+import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ShoutoutManagementPage from "./features/employee-shoutout-management/pages/ShoutoutManagementPage";
 
-  const deptColors = {
-    Engineering: "bg-blue-100 text-blue-600",
-    Marketing: "bg-yellow-100 text-yellow-700",
-    Sales: "bg-green-100 text-green-700",
-    HR: "bg-pink-100 text-pink-600",
-    Design: "bg-purple-100 text-purple-600"
-  }
+function App() {
+  const [users, setUsers] = useState([]);
+  const [top, setTop] = useState([]);
+  const [stats, setStats] = useState({});
+
+  const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+  useEffect(() => {
+    if (!BASE_URL) {
+      console.error("BASE_URL missing! Check .env file");
+      return;
+    }
+
+    const fetchJSON = async (url, setter) => {
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        setter(data);
+      } catch (err) {
+        console.error("Fetch error:", err);
+      }
+    };
+
+    fetchJSON(`${BASE_URL}/leaderboard/full`, setUsers);
+    fetchJSON(`${BASE_URL}/leaderboard/top`, setTop);
+    fetchJSON(`${BASE_URL}/leaderboard/stats`, setStats);
+  }, [BASE_URL]);
+
+  const deptColor = (dept) => {
+    if (dept === "Engineering") return "bg-blue-100 text-blue-600";
+    if (dept === "Marketing") return "bg-yellow-100 text-yellow-700";
+    if (dept === "HR") return "bg-pink-100 text-pink-600";
+    if (dept === "Design") return "bg-purple-100 text-purple-600";
+    if (dept === "Sales") return "bg-green-100 text-green-600";
+    return "bg-gray-100 text-gray-600";
+  };
+
+  const medalBg = [
+    "bg-yellow-100 border border-yellow-400",
+    "bg-gray-200",
+    "bg-orange-100"
+  ];
+
+  const medalEmoji = ["🥇", "🥈", "🥉"];
 
   return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <div className="min-h-screen bg-slate-200 p-10">
 
-    <div className="bg-white rounded-xl p-6 shadow-sm">
+              <h1 className="text-3xl font-bold">Leaderboard</h1>
+              <p className="text-gray-600 mb-8">
+                Top performers based on recognition and engagement
+              </p>
 
-      <h2 className="text-xl font-semibold mb-6">
-        Full Rankings
-      </h2>
-
-      <table className="w-full">
-
-        <thead className="text-gray-500 text-sm">
-
-          <tr className="border-b">
-
-            <th className="text-left py-3">Rank</th>
-            <th className="text-left">Employee</th>
-            <th className="text-left">Department</th>
-            <th className="text-left">Points</th>
-            <th className="text-left">Badges</th>
-            <th className="text-left">Trend</th>
-
-          </tr>
-
-        </thead>
-
-        <tbody>
-
-          {leaders.slice(3).map((emp) => (
-
-            <tr key={emp.id} className="border-b hover:bg-gray-50">
-
-              {/* Rank */}
-
-              <td className="py-5">
-
-                <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-semibold">
-
-                  #{emp.rank}
-
+              {/* Stats */}
+              <div className="grid grid-cols-3 gap-8 mb-10">
+                <div className="bg-yellow-50 border border-yellow-400 p-6 rounded-xl">
+                  <p className="text-gray-500">Top Score</p>
+                  <h2 className="text-3xl font-bold">
+                    {top.length ? top[0].points : 0}
+                  </h2>
+                  <p className="text-gray-500 text-sm">
+                    {top.length ? top[0].name : ""}
+                  </p>
                 </div>
 
-              </td>
+                <div className="bg-blue-50 border border-blue-400 p-6 rounded-xl">
+                  <p className="text-gray-500">Total Badges</p>
+                  <h2 className="text-3xl font-bold">
+                    {stats.total_badges || 0}
+                  </h2>
+                  <p className="text-gray-500 text-sm">
+                    Awarded this month
+                  </p>
+                </div>
 
-              {/* Employee */}
+                <div className="bg-green-50 border border-green-400 p-6 rounded-xl">
+                  <p className="text-gray-500">Growth</p>
+                  <h2 className="text-3xl font-bold">
+                    +{stats.growth_percent || 0}%
+                  </h2>
+                  <p className="text-gray-500 text-sm">
+                    vs last month
+                  </p>
+                </div>
+              </div>
 
-              <td className="flex items-center gap-3 py-5">
+              {/* Top Performers */}
+              <div className="bg-white p-8 rounded-xl shadow mb-10">
+                <h2 className="text-xl font-semibold mb-6">Top Performers</h2>
 
-                <img
-                  src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${emp.name}`}
-                  alt="avatar"
-                  className="w-10 h-10"
-                />
+                <div className="grid grid-cols-3 gap-8">
+                  {top.map((u, i) => (
+                    <div key={u.rank} className={`rounded-xl p-6 text-center shadow-sm hover:shadow-md transition ${medalBg[i]}`}>
 
-                <span className="text-gray-800">
-                  {emp.name}
-                </span>
+                      <div className="text-2xl mb-2">{medalEmoji[i]}</div>
 
-              </td>
+                      <img
+                        src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${u.name}`}
+                        className="w-12 h-12 mx-auto mb-3 rounded-full object-cover border border-gray-200"
+                      />
 
-              {/* Department */}
+                      <h3 className="font-semibold">{u.name}</h3>
 
-              <td>
+                      <p className="text-purple-600 text-xl font-bold">
+                        {u.points}
+                      </p>
 
-                <span className={`px-3 py-1 text-xs rounded-full ${deptColors[emp.department]}`}>
+                      <span className={`text-xs px-3 py-1 rounded-full ${deptColor(u.department)}`}>
+                        {u.department}
+                      </span>
 
-                  {emp.department}
+                      <p className="text-gray-500 text-sm mt-1">
+                        {u.badges} badges
+                      </p>
 
-                </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-              </td>
+              {/* Full Rankings */}
+              <div className="bg-white rounded-xl shadow p-6">
+                <h2 className="text-xl font-semibold mb-6">Full Rankings</h2>
 
-              {/* Points */}
+                <div className="grid grid-cols-6 text-gray-500 text-sm font-semibold pb-3 border-b">
+                  <div>Rank</div>
+                  <div>Employee</div>
+                  <div>Department</div>
+                  <div>Points</div>
+                  <div>Badges</div>
+                  <div>Trend</div>
+                </div>
 
-              <td className="font-semibold text-gray-900">
+                {users.slice(3).map((u) => (
+                  <div key={u.rank} className="grid grid-cols-6 items-center py-4 border-b text-sm">
 
-                {emp.points.toLocaleString()}
+                    <div>
+                      <span className="bg-purple-100 text-purple-600 px-3 py-1 rounded-full">
+                        #{u.rank}
+                      </span>
+                    </div>
 
-              </td>
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={`https://api.dicebear.com/7.x/adventurer/svg?seed=${u.name}`}
+                        className="w-9 h-9 rounded-full object-cover border border-gray-200"
+                      />
+                      <span>{u.name}</span>
+                    </div>
 
-              {/* Badges */}
+                    <div>
+                      <span className={`text-xs px-3 py-1 rounded-full ${deptColor(u.department)}`}>
+                        {u.department}
+                      </span>
+                    </div>
 
-              <td>
+                    <div className="font-semibold">{u.points}</div>
 
-                {emp.badges} 🏆
+                    <div>{u.badges} 🏆</div>
 
-              </td>
+                    <div className={`font-semibold ${u.trend > 0 ? "text-green-600" : "text-red-500"}`}>
+                      {u.trend > 0 ? "↗ Up" : "↘ Down"}
+                    </div>
 
-              {/* Trend */}
+                  </div>
+                ))}
+              </div>
 
-              <td>
+            </div>
+          }
+        />
 
-                {emp.trend === "up" ? (
-
-                  <span className="text-green-600 font-medium">
-                    ↗ Up
-                  </span>
-
-                ) : (
-
-                  <span className="text-red-500 font-medium">
-                    ↘ Down
-                  </span>
-
-                )}
-
-              </td>
-
-            </tr>
-
-          ))}
-
-        </tbody>
-
-      </table>
-
-    </div>
-
-  )
-
+        <Route path="/shoutout-management" element={<ShoutoutManagementPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
+
+export default App;
